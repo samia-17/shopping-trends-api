@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopping Trends API · Dashboard</title>
+<style>
+  :root{--bg:#fbf5f7;--card:#fff;--text:#2a2228;--muted:#7a6a73;--pink:#e0559c;--peach:#f59e6c;--line:#ead9e0;--warn:#b4561f;--warnbg:#fff1e6;--ok:#2a8f5a}
+  @media (prefers-color-scheme:dark){:root{--bg:#171316;--card:#241d22;--text:#f8edef;--muted:#b9a8b1;--pink:#f472b6;--peach:#fdba94;--line:#3a2f36;--warn:#fdba94;--warnbg:#3a2a22;--ok:#86efac}}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  .wrap{max-width:1050px;margin:0 auto;padding:20px 16px 60px}
+  header{padding:24px;border-radius:22px;border:1px solid var(--pink);background:linear-gradient(135deg,rgba(244,114,182,.2),rgba(253,186,148,.16) 60%,transparent)}
+  h1{margin:0;font-size:1.9rem} header p{margin:.4rem 0 0;color:var(--muted)} header a{color:var(--pink)}
+  h2{margin:34px 0 10px;font-size:1.25rem}
+  .grid{display:grid;gap:12px}.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .kpi b{display:block;font-size:1.5rem;color:var(--pink)} .kpi span{color:var(--muted);font-size:.85rem}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px} select,button{font:inherit;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+  button{background:var(--pink);color:#fff;border:0;cursor:pointer;font-weight:600} button:hover{opacity:.9}
+  .bar{display:grid;grid-template-columns:130px 1fr 90px;gap:10px;align-items:center;margin:7px 0;font-size:.92rem}
+  .bar .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .track{background:var(--line);border-radius:8px;height:16px;overflow:hidden}
+  .bar .fill{height:100%;background:linear-gradient(90deg,var(--pink),var(--peach));border-radius:8px}.bar .val{text-align:right;color:var(--muted)}
+  .warn{background:var(--warnbg);border-left:4px solid var(--warn);border-radius:10px;padding:10px 14px;margin:8px 0}.warn b{color:var(--warn)}
+  .ok{border-left:4px solid var(--ok);background:var(--card);border-radius:10px;padding:10px 14px;margin:8px 0;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .pred{font-size:2.4rem;font-weight:800;color:var(--peach)} table{width:100%;border-collapse:collapse;font-size:.9rem} th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left} th{color:var(--muted)}
+  code{background:var(--line);padding:1px 6px;border-radius:6px;font-size:.85em} .muted{color:var(--muted);font-size:.9rem}
+  @media (max-width:560px){.bar{grid-template-columns:90px 1fr 70px}}
+</style>
+</head>
+<body><div class="wrap">
+<header><h1>🛍️ Shopping Trends API</h1>
+<p>A FastAPI service over 3,900 customer purchases. Everything below is powered by the API itself. Try it in the interactive docs: <a href="/docs">/docs</a> · <a href="/redoc">/redoc</a></p></header>
+
+<div class="grid kpis" id="kpis"></div>
+
+<h2>📊 Explore segments</h2>
+<div class="row">
+  <select id="by"></select><select id="metric"></select>
+  <code id="url" class="muted"></code>
+</div>
+<div class="card" id="seg">Loading…</div>
+
+<h2>🔍 Data quality: read this before trusting any model</h2>
+<div id="quality">Loading…</div>
+
+<h2>🔮 Subscription predictor</h2>
+<div class="card">
+  <div class="row">
+    <select id="gender"><option>Male</option><option>Female</option></select>
+    <select id="discount"><option value="true">Discount applied</option><option value="false">No discount</option></select>
+    <button id="go">Predict</button>
+  </div>
+  <div id="pred" class="muted">Choose a customer type and press Predict. This calls <code>POST /api/predict/subscription</code>.</div>
+</div>
+
+<h2>🧪 How good is the model?</h2>
+<div class="card" id="model">Loading…</div>
+<p class="muted">Built by <b>Samia Hassan</b> · Machine Learning Trainee @ NTI</p>
+</div>
+<script>
+const $=id=>document.getElementById(id), fmt=(v,m)=>m==='revenue'?'$'+Math.round(v).toLocaleString():m==='avg_purchase'?'$'+v.toFixed(1):m==='subscription_rate'?(v*100).toFixed(1)+'%':m==='avg_rating'?v.toFixed(2):Math.round(v).toLocaleString();
+const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(await r.text());return r.json()};
+async function kpis(){const s=await get('/api/summary');
+ const k=[['Customers',s.customers.toLocaleString()],['Revenue','$'+Math.round(s.total_revenue).toLocaleString()],['Avg purchase','$'+s.avg_purchase],['Avg rating',s.avg_rating],['Subscribed',(s.subscription_rate*100).toFixed(1)+'%'],['Top category',s.top_category]];
+ $('kpis').innerHTML=k.map(([a,b])=>`<div class="card kpi"><b>${b}</b><span>${a}</span></div>`).join('')}
+const BY=['category','item','season','location','gender','age_group','payment_method','shipping_type','frequency','size','color'];
+const MET=['revenue','customers','avg_purchase','avg_rating','subscription_rate'];
+async function seg(){const by=$('by').value,m=$('metric').value,u=`/api/segments?by=${by}&metric=${m}&top=10`;$('url').textContent='GET '+u;
+ const d=await get(u),max=Math.max(...d.rows.map(r=>r.value))||1;
+ $('seg').innerHTML=d.rows.map(r=>`<div class="bar"><div class="lab" title="${r.segment}">${r.segment}</div><div class="track"><div class="fill" style="width:${r.value/max*100}%"></div></div><div class="val">${fmt(r.value,m)}</div></div>`).join('')}
+async function quality(){const q=await get('/api/quality');
+ $('quality').innerHTML=q.map(c=>`<div class="${c.status==='ok'?'ok':'warn'}"><b>${c.status==='ok'?'✅':'⚠️'} ${c.name}</b><br>${c.message}</div>`).join('')}
+async function model(){const d=await get('/api/model');
+ $('model').innerHTML=`<p>${d.takeaway}</p><table><tr><th>Model</th><th>Inputs</th><th>Accuracy</th><th>ROC-AUC</th><th>F1</th></tr>`+d.cv.map(m=>`<tr><td>${m.model}</td><td>${m.inputs}</td><td>${(m.accuracy*100).toFixed(1)}%</td><td>${m.roc_auc.toFixed(2)}</td><td>${m.f1.toFixed(2)}</td></tr>`).join('')+`</table><p class="muted">5-fold × 5-repeat cross-validation.</p>`}
+$('go').onclick=async()=>{const body={gender:$('gender').value,discount_applied:$('discount').value==='true'};
+ const r=await fetch('/api/predict/subscription',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();
+ $('pred').innerHTML=r.ok?`<div class="pred">${(d.probability*100).toFixed(0)}% → ${d.prediction}</div><p>${d.explanation}</p><p class="muted">${d.caveat}</p>`:`<div class="warn"><b>No estimate</b><br>${d.detail}</div>`};
+$('by').innerHTML=BY.map(x=>`<option>${x}</option>`).join('');$('metric').innerHTML=MET.map(x=>`<option>${x}</option>`).join('');
+$('by').onchange=$('metric').onchange=seg;
+Promise.all([kpis(),seg(),quality(),model()]).catch(e=>{document.body.insertAdjacentHTML('beforeend','<pre>'+e+'</pre>')});
+</script></body></html>

@@ -1,0 +1,69 @@
+{
+  "cv": [
+    {
+      "model": "Always say \u201cNo\u201d (baseline)",
+      "accuracy": 0.73,
+      "balanced_accuracy": 0.5,
+      "roc_auc": 0.5,
+      "f1": 0.0,
+      "inputs": 16
+    },
+    {
+      "model": "Logistic Regression, gender only",
+      "accuracy": 0.73,
+      "balanced_accuracy": 0.5,
+      "roc_auc": 0.719,
+      "f1": 0.0,
+      "inputs": 1
+    },
+    {
+      "model": "Logistic Regression, all 16 features",
+      "accuracy": 0.819,
+      "balanced_accuracy": 0.819,
+      "roc_auc": 0.888,
+      "f1": 0.71,
+      "inputs": 16
+    },
+    {
+      "model": "Random Forest, all 16 features",
+      "accuracy": 0.839,
+      "balanced_accuracy": 0.884,
+      "roc_auc": 0.897,
+      "f1": 0.767,
+      "inputs": 16
+    },
+    {
+      "model": "Logistic Regression, gender + discount \u2705",
+      "accuracy": 0.84,
+      "balanced_accuracy": 0.89,
+      "roc_auc": 0.89,
+      "f1": 0.772,
+      "inputs": 2
+    }
+  ],
+  "rates": [
+    {
+      "gender": "Female",
+      "discount_applied": false,
+      "customers": 1248,
+      "subscribed": 0,
+      "rate": 0.0
+    },
+    {
+      "gender": "Male",
+      "discount_applied": false,
+      "customers": 975,
+      "subscribed": 0,
+      "rate": 0.0
+    },
+    {
+      "gender": "Male",
+      "discount_applied": true,
+      "customers": 1677,
+      "subscribed": 1053,
+      "rate": 0.6279
+    }
+  ],
+  "n": 3900,
+  "subscription_rate": 0.27
+}
